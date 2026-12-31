@@ -42,7 +42,7 @@ details{margin-top:10px}
 <body>
 <main>
 <h1>PGP Web 控制</h1>
-<p class="ver">網頁 v9・韌體 <span id="fwVer">未連線</span></p>
+<p class="ver">網頁 v10・韌體 <span id="fwVer">未連線</span></p>
 <div class="warn"><b>連線前：</b><ol>
 <li>開發板在 Serial Monitor 送 <b>WEB ON</b>（廣播 120 秒）</li>
 <li>Pokémon GO 保持斷線</li>
@@ -164,7 +164,7 @@ $('connect').addEventListener('click',function(){
  setError('');
  if(!navigator.bluetooth){setError('此瀏覽器不支援 Web Bluetooth：iOS 請用 Bluefy，Android／電腦請用 Chrome。');return}
  setState('v9 搜尋開發板中…（確認已送 WEB ON 且在 120 秒內）',false);log('開始搜尋');
- navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SERVICE]})
+ navigator.bluetooth.requestDevice({filters:[{services:[SERVICE]}],optionalServices:[SERVICE]})
  .then(function(dev){device=dev;device.addEventListener('gattserverdisconnected',function(){setState('已斷線',false);log('已斷線');setEnabled(false);chars={};advRemain=null});setState('連線中…',false);return device.gatt.connect()})
  .then(function(server){return server.getPrimaryService(SERVICE)})
  .then(function(service){var chain=Promise.resolve();Object.keys(UUID).forEach(function(k){chain=chain.then(function(){return service.getCharacteristic(UUID[k]).then(function(c){chars[k]=c})})});return chain})
