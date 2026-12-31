@@ -218,7 +218,7 @@ $('connect').addEventListener('click', function(){
     setState('此瀏覽器不支援 Web Bluetooth：iOS 請用 Bluefy，Android 請用 Chrome 開啟本頁。', false);
     return;
   }
-  setState('搜尋開發板中…（確認已送 WEB ON 且在 120 秒內）', false);
+  setState('v2 搜尋開發板中…（確認已送 WEB ON 且在 120 秒內）', false);
   /* requestDevice 必須直接在點擊事件中呼叫，前面不可 await 其他工作，
      否則 iOS Bluefy / Android Chrome 會判定不是使用者手勢而不跳出選單。 */
   navigator.bluetooth.requestDevice({
