@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>PGP Web 控制</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#ffffff; --ink:#17202a; --muted:#5d6b7a;
+    --line:#d8e0e8; --accent:#0b6bcb; --accent-ink:#ffffff;
+    --ok:#0a7d42; --warn-bg:#fff4d6; --warn-ink:#5c4a00;
+    --danger:#b3261e; --term-bg:#10161d; --term-ink:#d7e3ee;
+    --disabled-bg:#e3e9ef; --disabled-ink:#8a97a5;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1218; --card:#161e27; --ink:#e8eef4; --muted:#9fb0c0;
+      --line:#2a3644; --accent:#3d9bff; --accent-ink:#06182b;
+      --ok:#3ecf8e; --warn-bg:#3a2f10; --warn-ink:#f2d98c;
+      --danger:#ff8a80; --term-bg:#090d12; --term-ink:#cfe0ee;
+      --disabled-bg:#232e3a; --disabled-ink:#67788a;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  main{max-width:640px;margin:0 auto;padding:20px 16px 32px}
+  h1{font-size:1.45rem;margin:4px 0 14px;letter-spacing:.01em}
+  h2{font-size:1.05rem;margin:0 0 10px}
+  .warn{background:var(--warn-bg);color:var(--warn-ink);border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:.95rem}
+  .warn b{font-weight:700}
+  .warn ol{margin:6px 0 0;padding-left:1.3em}
+  .warn li{margin:2px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  button{
+    font:inherit;font-weight:600;border:1px solid var(--line);border-radius:10px;
+    background:var(--card);color:var(--ink);padding:12px 18px;min-height:48px;
+    cursor:pointer;flex:1 1 auto;
+  }
+  button:active{transform:translateY(1px)}
+  button:disabled{background:var(--disabled-bg);color:var(--disabled-ink);cursor:not-allowed;transform:none}
+  #connect{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);flex:2 1 180px}
+  #connect:disabled{background:var(--disabled-bg);border-color:var(--line);color:var(--disabled-ink)}
+  #clearPairing{color:var(--danger)}
+  #clearPairing.armed{background:var(--danger);border-color:var(--danger);color:#fff}
+  #state{margin:12px 2px 0;font-weight:600;word-break:break-word}
+  #state.ok{color:var(--ok)}
+  .sleep-inputs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:1rem}
+  .sleep-inputs label{flex:1 1 100%}
+  input[type=number]{
+    font:inherit;width:68px;min-height:48px;padding:8px 10px;text-align:center;
+    border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);
+  }
+  .hint{color:var(--muted);font-size:.92rem;margin:8px 0 12px}
+  #sleepCalc{margin:10px 0 12px;font-size:.95rem}
+  pre{
+    background:var(--term-bg);color:var(--term-ink);border-radius:10px;
+    padding:12px 14px;margin:0;overflow-x:auto;white-space:pre-wrap;word-break:break-word;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem;line-height:1.6;
+  }
+  .platform{color:var(--muted);font-size:.9rem;margin:14px 2px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>PGP Web Bluetooth 設定</h1>
+
+  <div class="warn">
+    <b>連線前：</b>
+    <ol>
+      <li>開發板在 Serial Monitor 送 <b>WEB ON</b>（廣播 120 秒）</li>
+      <li>Pokémon GO 保持斷線</li>
+      <li>立刻按「連線開發板」，選你的開發板</li>
+    </ol>
+  </div>
+
+  <section class="card">
+    <div class="row">
+      <button id="connect" type="button">連線開發板</button>
+      <button id="disconnect" type="button" disabled>斷線</button>
+    </div>
+    <p id="state" role="status">尚未連線</p>
+  </section>
+
+  <section class="card">
+    <h2>睡眠</h2>
+    <div class="sleep-inputs">
+      <label for="sleepHours">期望實際睡眠</label>
+      <input type="number" id="sleepHours" min="1" max="12" step="1" inputmode="numeric" value="7">
+      <span>小時</span>
+      <input type="number" id="sleepMins" min="0" max="59" step="1" inputmode="numeric" value="10" aria-label="分鐘">
+      <span>分鐘</span>
+    </div>
+    <p class="hint">Pokémon GO 個人檔案時數，範圍 91～720 分鐘。</p>
+    <p id="sleepCalc">—</p>
+    <div class="row">
+      <button id="save" type="button" disabled>儲存睡眠設定</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>控制</h2>
+    <div class="row">
+      <button id="advOn" type="button" disabled>ADV ON</button>
+      <button id="advOff" type="button" disabled>ADV OFF</button>
+      <button id="clearPairing" type="button" disabled>清除配對</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>狀態與統計</h2>
+    <pre id="status">—</pre>
+  </section>
+
+  <p class="platform">iOS 請用 Bluefy 開啟本頁；Android 請用 Chrome。設定服務沒有密碼，只在可信任環境使用；用完送 WEB OFF 或按 RES 重開機移除服務。</p>
+</main>
+
+<script>
+var SERVICE = '9d3f0001-6c2a-4f1e-9a10-7b6c5d4e3f20';
+var UUID = {
+  settings: '9d3f0002-6c2a-4f1e-9a10-7b6c5d4e3f20',
+  status:   '9d3f0003-6c2a-4f1e-9a10-7b6c5d4e3f20',
+  command:  '9d3f0004-6c2a-4f1e-9a10-7b6c5d4e3f20',
+  info:     '9d3f0006-6c2a-4f1e-9a10-7b6c5d4e3f20'
+};
+var device = null;
+var chars = {};
+var clearArmed = false;
+var clearTimer = null;
+
+function $(id){ return document.getElementById(id); }
+function u16(v,o){ return v.getUint16(o,true); }
+function u32(v,o){ return v.getUint32(o,true); }
+
+function setState(text, ok){
+  var el = $('state');
+  el.textContent = text;
+  el.className = ok ? 'ok' : '';
+}
+
+function sleepTotal(){
+  return (parseInt($('sleepHours').value,10)||0)*60 + (parseInt($('sleepMins').value,10)||0);
+}
+function fmt(m){
+  return String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0');
+}
+function calc(){
+  var a = sleepTotal(), w = a + 103;
+  var s = ((420 - w) % 1440 + 1440) % 1440;
+  $('sleepCalc').textContent =
+    '實際 ' + Math.floor(a/60) + ' 小時 ' + (a%60) + ' 分；總時段 ' + w +
+    ' 分鐘；台北 ' + fmt(s) + '～07:00。更改不會讓同一天重複生成。';
+}
+$('sleepHours').addEventListener('input', calc);
+$('sleepMins').addEventListener('input', calc);
+
+function setEnabled(on){
+  $('disconnect').disabled = !on;
+  $('save').disabled = !on;
+  $('advOn').disabled = !on;
+  $('advOff').disabled = !on;
+  $('clearPairing').disabled = !on;
+  $('connect').disabled = on;
+  if(!on) disarmClear();
+}
+
+function showSettings(v){
+  if(v.byteLength < 3) return;
+  var t = u16(v,1);
+  $('sleepHours').value = Math.floor(t/60);
+  $('sleepMins').value = t%60;
+  calc();
+}
+
+function showStatus(v){
+  if(v.byteLength < 32){
+    $('status').textContent = '狀態資料長度異常（' + v.byteLength + ' bytes）';
+    return;
+  }
+  var webNames = ['off','ready','disabled'];
+  $('status').textContent = [
+    'advertising=' + (v.getUint8(1) ? 'ON' : 'OFF') +
+      ' pairingStage=' + v.getUint8(2) +
+      ' web=' + (webNames[v.getUint8(3)] || v.getUint8(3)),
+    'sleepActualTargetMin=' + u16(v,4) + ' sleepWindowMin=' + u16(v,6) +
+      ' uptime=' + u32(v,8) + 's',
+    'connections=' + u32(v,12) + ' disconnects=' + u32(v,16) +
+      ' webSessions=' + u32(v,20),
+    'lastSleepSessionEnd=0x' + u32(v,24).toString(16) +
+      ' suppressedSleepDuplicates=' + u32(v,28)
+  ].join('\n');
+}
+
+function refreshStatus(){
+  if(!chars.status) return Promise.resolve();
+  return chars.status.readValue().then(showStatus).catch(function(){});
+}
+
+function command(bytes, doneText){
+  if(!chars.command) return;
+  chars.command.writeValue(new Uint8Array(bytes)).then(function(){
+    if(doneText) setState(doneText, true);
+    setTimeout(refreshStatus, 300);
+  }).catch(function(e){
+    setState('指令失敗：' + e.message, false);
+  });
+}
+
+$('connect').addEventListener('click', function(){
+  if(!navigator.bluetooth){
+    setState('此瀏覽器不支援 Web Bluetooth：iOS 請用 Bluefy，Android 請用 Chrome 開啟本頁。', false);
+    return;
+  }
+  setState('搜尋開發板中…（確認已送 WEB ON 且在 120 秒內）', false);
+  /* requestDevice 必須直接在點擊事件中呼叫，前面不可 await 其他工作，
+     否則 iOS Bluefy / Android Chrome 會判定不是使用者手勢而不跳出選單。 */
+  navigator.bluetooth.requestDevice({
+    filters: [{ services: [SERVICE] }],
+    optionalServices: [SERVICE]
+  }).then(function(dev){
+    device = dev;
+    device.addEventListener('gattserverdisconnected', function(){
+      setState('已斷線', false);
+      setEnabled(false);
+      chars = {};
+    });
+    setState('連線中…', false);
+    return device.gatt.connect();
+  }).then(function(server){
+    return server.getPrimaryService(SERVICE);
+  }).then(function(service){
+    var keys = Object.keys(UUID);
+    var chain = Promise.resolve();
+    keys.forEach(function(k){
+      chain = chain.then(function(){
+        return service.getCharacteristic(UUID[k]).then(function(c){ chars[k] = c; });
+      });
+    });
+    return chain;
+  }).then(function(){
+    return chars.settings.readValue().then(showSettings);
+  }).then(function(){
+    return chars.status.readValue().then(showStatus);
+  }).then(function(){
+    return chars.status.startNotifications().then(function(){
+      chars.status.addEventListener('characteristicvaluechanged', function(e){
+        showStatus(e.target.value);
+      });
+    }).catch(function(){ /* 通知失敗不影響讀取狀態 */ });
+  }).then(function(){
+    return chars.info.readValue();
+  }).then(function(v){
+    var name = new TextDecoder().decode(v).replace(/\0.*$/, '');
+    setState('已連線' + (name ? '：' + name : ''), true);
+    setEnabled(true);
+  }).catch(function(e){
+    setEnabled(false);
+    if(e && e.name === 'NotFoundError'){
+      setState('找不到開發板：確認已送 WEB ON、120 秒內操作、Pokémon GO 已斷線，再按一次「連線開發板」。', false);
+    }else{
+      setState('連線失敗：' + (e && e.message ? e.message : e) +
+        '（確認已送 WEB ON、廣播 ON、遊戲斷線）', false);
+    }
+  });
+});
+
+$('disconnect').addEventListener('click', function(){
+  if(device && device.gatt && device.gatt.connected) device.gatt.disconnect();
+});
+
+$('save').addEventListener('click', function(){
+  var t = sleepTotal();
+  if(t < 91 || t > 720){
+    setState('睡眠必須是 91～720 分鐘，目前是 ' + t + ' 分鐘。', false);
+    return;
+  }
+  var b = new Uint8Array(7);
+  b[0] = 1; b[1] = t & 255; b[2] = t >> 8;
+  chars.settings.writeValue(b).then(function(){
+    return chars.settings.readValue();
+  }).then(function(v){
+    showSettings(v);
+    setState('設定已儲存', true);
+    setTimeout(refreshStatus, 300);
+  }).catch(function(e){
+    setState('儲存失敗：' + e.message, false);
+  });
+});
+
+$('advOn').addEventListener('click', function(){ command([1,1], 'ADV ON 已送出'); });
+$('advOff').addEventListener('click', function(){ command([1,0], 'ADV OFF 已送出'); });
+
+function disarmClear(){
+  clearArmed = false;
+  if(clearTimer){ clearTimeout(clearTimer); clearTimer = null; }
+  var btn = $('clearPairing');
+  btn.textContent = '清除配對';
+  btn.className = '';
+}
+$('clearPairing').addEventListener('click', function(){
+  if(!clearArmed){
+    clearArmed = true;
+    var btn = $('clearPairing');
+    btn.textContent = '再按一次確定清除';
+    btn.className = 'armed';
+    clearTimer = setTimeout(disarmClear, 4000);
+    return;
+  }
+  disarmClear();
+  command([2, 0xA5], '清除配對已送出');
+});
+
+calc();
+</script>
+</body>
+</html>
