@@ -83,7 +83,7 @@
 
   <section class="card">
     <div class="row">
-      <button id="connect" type="button" onclick="document.getElementById('state').textContent='v5 已按下，搜尋中…'">連線開發板</button>
+      <button id="connect" type="button" onclick="document.getElementById('state').textContent='v6 已按下，搜尋中…'">連線開發板</button>
       <button id="disconnect" type="button" disabled>斷線</button>
     </div>
     <p id="state" role="status">尚未連線</p>
@@ -222,7 +222,7 @@ $('connect').addEventListener('click', function(){
   /* requestDevice 必須直接在點擊事件中呼叫，前面不可 await 其他工作，
      否則 iOS Bluefy / Android Chrome 會判定不是使用者手勢而不跳出選單。 */
   navigator.bluetooth.requestDevice({
-    filters: [{ services: [SERVICE] }]
+    filters: [{ namePrefix: 'Pokemon' }], optionalServices: [SERVICE]
   }).then(function(dev){
     device = dev;
     device.addEventListener('gattserverdisconnected', function(){
