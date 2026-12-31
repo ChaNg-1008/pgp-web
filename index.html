@@ -42,7 +42,7 @@ details{margin-top:10px}
 <body>
 <main>
 <h1>PGP Web 控制</h1>
-<p class="ver">網頁 v8・韌體 <span id="fwVer">未連線</span></p>
+<p class="ver">網頁 v9・韌體 <span id="fwVer">未連線</span></p>
 <div class="warn"><b>連線前：</b><ol>
 <li>開發板在 Serial Monitor 送 <b>WEB ON</b>（廣播 120 秒）</li>
 <li>Pokémon GO 保持斷線</li>
@@ -50,14 +50,14 @@ details{margin-top:10px}
 
 <section class="card">
 <div class="row">
-<button id="connect" type="button" onclick="document.getElementById('state').textContent='v7 已按下，搜尋中…'">連線開發板</button>
+<button id="connect" type="button" onclick="document.getElementById('state').textContent='v9 已按下，搜尋中…'">連線開發板</button>
 <button id="disconnect" type="button" disabled>斷線</button>
 </div>
 <p id="state" role="status">尚未連線</p>
 <p id="error" role="alert"></p>
 </section>
 
-<h2>抓寶統計（本次開機，推估）</h2>
+<div class="row" style="align-items:center;justify-content:space-between"><h2 style="margin:0">抓寶統計（本次開機，推估）</h2><button id="resetStats" type="button" disabled style="flex:0 0 auto">↺ 歸零</button></div>
 <div class="cards" id="catchCards"></div>
 <p class="hint">成功／逃跑由按鈕 ACK 推估，非遊戲伺服器確認；重開機歸零。</p>
 
@@ -147,7 +147,7 @@ function sleepTotal(){return (parseInt($('sleepHours').value,10)||0)*60+(parseIn
 function fmt(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
 function calc(){var a=sleepTotal(),w=a+103,s=((420-w)%1440+1440)%1440;$('sleepCalc').textContent='實際 '+Math.floor(a/60)+' 小時 '+(a%60)+' 分；總時段 '+w+' 分鐘；台北 '+fmt(s)+'～07:00。'}
 $('sleepHours').addEventListener('input',calc);$('sleepMins').addEventListener('input',calc);
-function setEnabled(on){['disconnect','save','advOn','advOff','clearPairing','strat0','strat1','strat2'].forEach(function(id){$(id).disabled=!on});$('connect').disabled=on;if(!on)disarmClear()}
+function setEnabled(on){['disconnect','save','advOn','advOff','clearPairing','strat0','strat1','strat2','resetStats'].forEach(function(id){$(id).disabled=!on});$('connect').disabled=on;if(!on)disarmClear()}
 function showSettings(v){if(v.byteLength<3)return;var t=u16(v,1);$('sleepHours').value=Math.floor(t/60);$('sleepMins').value=t%60;if(v.byteLength>=8){strategy=v.getUint8(7);markStrategy()}calc()}
 var lastStatus=null;
 function showStatus(v){
@@ -163,7 +163,7 @@ function command(bytes,done){if(!chars.command)return;chars.command.writeValue(n
 $('connect').addEventListener('click',function(){
  setError('');
  if(!navigator.bluetooth){setError('此瀏覽器不支援 Web Bluetooth：iOS 請用 Bluefy，Android／電腦請用 Chrome。');return}
- setState('v7 搜尋開發板中…（確認已送 WEB ON 且在 120 秒內）',false);log('開始搜尋');
+ setState('v9 搜尋開發板中…（確認已送 WEB ON 且在 120 秒內）',false);log('開始搜尋');
  navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SERVICE]})
  .then(function(dev){device=dev;device.addEventListener('gattserverdisconnected',function(){setState('已斷線',false);log('已斷線');setEnabled(false);chars={};advRemain=null});setState('連線中…',false);return device.gatt.connect()})
  .then(function(server){return server.getPrimaryService(SERVICE)})
@@ -178,13 +178,14 @@ $('connect').addEventListener('click',function(){
 $('disconnect').addEventListener('click',function(){if(device&&device.gatt&&device.gatt.connected)device.gatt.disconnect()});
 $('save').addEventListener('click',function(){var t=sleepTotal();if(t<91||t>720){setError('睡眠必須是 91～720 分鐘，目前 '+t+' 分鐘。');return}var b=new Uint8Array(8);b[0]=1;b[1]=t&255;b[2]=t>>8;b[7]=strategy;chars.settings.writeValue(b).then(function(){return chars.settings.readValue()}).then(function(v){showSettings(v);setError('');setState('設定已儲存',true);log('睡眠設定已儲存');setTimeout(refreshStatus,300)}).catch(function(e){setError('儲存失敗：'+e.message)})});
 [0,1,2].forEach(function(i){$('strat'+i).addEventListener('click',function(){strategy=i;markStrategy();command([3,i],'策略 '+['ALL','NEW','OLD'][i]+' 已送出')})});
+$('resetStats').addEventListener('click',function(){command([4,0xA5],'統計已歸零');renderCatch([0,0,0,0])});
 $('advOn').addEventListener('click',function(){command([1,1],'ADV ON 已送出')});
 $('advOff').addEventListener('click',function(){command([1,0],'ADV OFF 已送出')});
 function disarmClear(){clearArmed=false;if(clearTimer){clearTimeout(clearTimer);clearTimer=null}var b=$('clearPairing');b.textContent='清除配對';b.className=''}
 $('clearPairing').addEventListener('click',function(){if(!clearArmed){clearArmed=true;var b=$('clearPairing');b.textContent='再按一次確定';b.className='armed';clearTimer=setTimeout(disarmClear,4000);return}disarmClear();command([2,0xA5],'清除配對已送出')});
 $('theme').addEventListener('click',function(){var cur=document.documentElement.getAttribute('data-theme');var next=cur==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',next);try{localStorage.setItem('pgp-theme',next)}catch(e){}});
 try{var saved=localStorage.getItem('pgp-theme');if(saved)document.documentElement.setAttribute('data-theme',saved)}catch(e){}
-$('offline').addEventListener('click',function(){var blob=new Blob(['<!doctype html>\n'+document.documentElement.outerHTML],{type:'text/html'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pgp-web-v7.html';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);log('已下載離線版')});
+$('offline').addEventListener('click',function(){var blob=new Blob(['<!doctype html>\n'+document.documentElement.outerHTML],{type:'text/html'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pgp-web-v9.html';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);log('已下載離線版')});
 $('helpBtn').addEventListener('click',function(){$('help').open=!$('help').open});
 renderCatch();renderStatus();markStrategy();calc();
 </script>
