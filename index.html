@@ -42,7 +42,7 @@ details{margin-top:10px}
 <body>
 <main>
 <h1>PGP Web 控制</h1>
-<p class="ver">網頁 v10・韌體 <span id="fwVer">未連線</span></p>
+<p class="ver">網頁 v11・韌體 <span id="fwVer">未連線</span></p>
 <div class="warn"><b>連線前：</b><ol>
 <li>開發板在 Serial Monitor 送 <b>WEB ON</b>（廣播 120 秒）</li>
 <li>Pokémon GO 保持斷線</li>
@@ -50,7 +50,7 @@ details{margin-top:10px}
 
 <section class="card">
 <div class="row">
-<button id="connect" type="button" onclick="document.getElementById('state').textContent='v9 已按下，搜尋中…'">連線開發板</button>
+<button id="connect" type="button" onclick="document.getElementById('state').textContent='v11 已按下，搜尋中…'">連線開發板</button>
 <button id="disconnect" type="button" disabled>斷線</button>
 </div>
 <p id="state" role="status">尚未連線</p>
@@ -163,8 +163,8 @@ function command(bytes,done){if(!chars.command)return;chars.command.writeValue(n
 $('connect').addEventListener('click',function(){
  setError('');
  if(!navigator.bluetooth){setError('此瀏覽器不支援 Web Bluetooth：iOS 請用 Bluefy，Android／電腦請用 Chrome。');return}
- setState('v9 搜尋開發板中…（確認已送 WEB ON 且在 120 秒內）',false);log('開始搜尋');
- navigator.bluetooth.requestDevice({filters:[{services:[SERVICE]}],optionalServices:[SERVICE]})
+ setState('v11 搜尋開發板中…（確認已送 WEB ON 且在 120 秒內）',false);log('開始搜尋');
+ navigator.bluetooth.requestDevice({filters:[{services:[SERVICE]},{namePrefix:'Pokemon'}],optionalServices:[SERVICE]})
  .then(function(dev){device=dev;device.addEventListener('gattserverdisconnected',function(){setState('已斷線',false);log('已斷線');setEnabled(false);chars={};advRemain=null});setState('連線中…',false);return device.gatt.connect()})
  .then(function(server){return server.getPrimaryService(SERVICE)})
  .then(function(service){var chain=Promise.resolve();Object.keys(UUID).forEach(function(k){chain=chain.then(function(){return service.getCharacteristic(UUID[k]).then(function(c){chars[k]=c})})});return chain})
@@ -185,7 +185,7 @@ function disarmClear(){clearArmed=false;if(clearTimer){clearTimeout(clearTimer);
 $('clearPairing').addEventListener('click',function(){if(!clearArmed){clearArmed=true;var b=$('clearPairing');b.textContent='再按一次確定';b.className='armed';clearTimer=setTimeout(disarmClear,4000);return}disarmClear();command([2,0xA5],'清除配對已送出')});
 $('theme').addEventListener('click',function(){var cur=document.documentElement.getAttribute('data-theme');var next=cur==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',next);try{localStorage.setItem('pgp-theme',next)}catch(e){}});
 try{var saved=localStorage.getItem('pgp-theme');if(saved)document.documentElement.setAttribute('data-theme',saved)}catch(e){}
-$('offline').addEventListener('click',function(){var blob=new Blob(['<!doctype html>\n'+document.documentElement.outerHTML],{type:'text/html'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pgp-web-v9.html';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);log('已下載離線版')});
+$('offline').addEventListener('click',function(){var blob=new Blob(['<!doctype html>\n'+document.documentElement.outerHTML],{type:'text/html'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pgp-web-v11.html';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);log('已下載離線版')});
 $('helpBtn').addEventListener('click',function(){$('help').open=!$('help').open});
 renderCatch();renderStatus();markStrategy();calc();
 </script>
