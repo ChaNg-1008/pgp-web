@@ -42,7 +42,7 @@ details{margin-top:10px}
 <body>
 <main>
 <h1>PGP Web 控制</h1>
-<p class="ver">網頁 v11・韌體 <span id="fwVer">未連線</span></p>
+<p class="ver">網頁 v12・韌體 <span id="fwVer">未連線</span></p>
 <div class="warn"><b>連線前：</b><ol>
 <li>開發板在 Serial Monitor 送 <b>WEB ON</b>（廣播 120 秒）</li>
 <li>Pokémon GO 保持斷線</li>
@@ -50,7 +50,7 @@ details{margin-top:10px}
 
 <section class="card">
 <div class="row">
-<button id="connect" type="button" onclick="document.getElementById('state').textContent='v11 已按下，搜尋中…'">連線開發板</button>
+<button id="connect" type="button" onclick="document.getElementById('state').textContent='v12 已按下，搜尋中…'">連線開發板</button>
 <button id="disconnect" type="button" disabled>斷線</button>
 </div>
 <p id="state" role="status">尚未連線</p>
@@ -163,7 +163,7 @@ function command(bytes,done){if(!chars.command)return;chars.command.writeValue(n
 $('connect').addEventListener('click',function(){
  setError('');
  if(!navigator.bluetooth){setError('此瀏覽器不支援 Web Bluetooth：iOS 請用 Bluefy，Android／電腦請用 Chrome。');return}
- setState('v11 搜尋開發板中…（確認已送 WEB ON 且在 120 秒內）',false);log('開始搜尋');
+ setState('v12 搜尋開發板中…（確認已送 WEB ON 且在 120 秒內）',false);log('開始搜尋');
  navigator.bluetooth.requestDevice({filters:[{services:[SERVICE]},{namePrefix:'Pokemon'}],optionalServices:[SERVICE]})
  .then(function(dev){device=dev;device.addEventListener('gattserverdisconnected',function(){setState('已斷線',false);log('已斷線');setEnabled(false);chars={};advRemain=null});setState('連線中…',false);return device.gatt.connect()})
  .then(function(server){return server.getPrimaryService(SERVICE)})
@@ -173,7 +173,7 @@ $('connect').addEventListener('click',function(){
  .then(function(){return chars.status.startNotifications().then(function(){chars.status.addEventListener('characteristicvaluechanged',function(e){showStatus(e.target.value)})}).catch(function(){})})
  .then(function(){return chars.info.readValue()})
  .then(function(v){var name=new TextDecoder().decode(v).replace(/\0.*$/,'');$('fwVer').textContent=name||'未知';setState('已連線'+(name?'：'+name:''),true);log('已連線 '+(name||''));setEnabled(true)})
- .catch(function(e){setEnabled(false);var m=(e&&e.name==='NotFoundError')?'找不到開發板：確認已送 WEB ON、120 秒內操作、Pokémon GO 已斷線，再按一次。':'連線失敗：'+(e&&e.message?e.message:e)+'（確認 WEB ON、廣播開、遊戲斷線）';setError(m);setState('尚未連線',false);log('連線失敗')});
+ .catch(function(e){setEnabled(false);var m='連線失敗：'+(e&&e.name?e.name+' ':'')+(e&&e.message?e.message:e);setError(m);setState('尚未連線',false);log('連線失敗')});
 });
 $('disconnect').addEventListener('click',function(){if(device&&device.gatt&&device.gatt.connected)device.gatt.disconnect()});
 $('save').addEventListener('click',function(){var t=sleepTotal();if(t<91||t>720){setError('睡眠必須是 91～720 分鐘，目前 '+t+' 分鐘。');return}var b=new Uint8Array(8);b[0]=1;b[1]=t&255;b[2]=t>>8;b[7]=strategy;chars.settings.writeValue(b).then(function(){return chars.settings.readValue()}).then(function(v){showSettings(v);setError('');setState('設定已儲存',true);log('睡眠設定已儲存');setTimeout(refreshStatus,300)}).catch(function(e){setError('儲存失敗：'+e.message)})});
