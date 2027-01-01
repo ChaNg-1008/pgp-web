@@ -1,0 +1,71 @@
+diff --git a/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pgpemu_nrf52_plusplus_exp.ino b/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pgpemu_nrf52_plusplus_exp.ino
+index 092e00a..7f9c3e7 100644
+--- a/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pgpemu_nrf52_plusplus_exp.ino
++++ b/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pgpemu_nrf52_plusplus_exp.ino
+@@ -30,7 +30,7 @@
+ using namespace Adafruit_LittleFS_Namespace;
+ 
+ static const char DEVICE_NAME[] = "Pokemon GO Plus +";
+-static const char BUILD_TAG[] = "donor-serviceflow-v190-serviceb-parity-0517";
++static const char BUILD_TAG[] = "donor-serviceflow-v190-serviceb-parity-0517-repair18";
+ // Pairing-eligible advertising state discovered from gotchac3log20.
+ static uint8_t plusplusManufacturerData[] = {
+   0x53, 0x05,
+diff --git a/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_app_lifecycle.cpp b/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_app_lifecycle.cpp
+index 25eb35c..5fbb503 100644
+--- a/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_app_lifecycle.cpp
++++ b/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_app_lifecycle.cpp
+@@ -14,6 +14,7 @@ static void resetPairingCommon(const AppLifecycleRefs& refs, const char* prefix,
+   Serial.println(reason);
+   refs.clearPersistentPairState(reason);
+   ppClearReconnectSleepPolicyState();
++  Bluefruit.Periph.clearBonds();
+   refs.resetUnpairedState();
+   if (*refs.activeConnHandle != BLE_CONN_HANDLE_INVALID) {
+     sd_ble_gap_disconnect(*refs.activeConnHandle, BLE_HCI_REMOTE_USER_TERMINATED_CONNECTION);
+diff --git a/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_auth_protocol.cpp b/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_auth_protocol.cpp
+index 4965d99..f55354e 100644
+--- a/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_auth_protocol.cpp
++++ b/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_auth_protocol.cpp
+@@ -33,6 +33,11 @@ bool ppAuthProtocolIsAuth25Write(const uint8_t* data, uint16_t len)
+           (len == 2 && data[0] == 0x25 && data[1] == 0x00));
+ }
+ 
++bool ppAuthProtocolIsFreshPair18Write(const uint8_t* data, uint16_t len)
++{
++  return data != nullptr && len == 6 && data[0] == 0x18;
++}
++
+ bool ppAuthProtocolIsFirstPairControlWrite(const uint8_t* data, uint16_t len)
+ {
+   if (data == nullptr || len < 1) {
+diff --git a/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_auth_protocol.h b/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_auth_protocol.h
+index e55a5d3..51086c7 100644
+--- a/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_auth_protocol.h
++++ b/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_auth_protocol.h
+@@ -10,6 +10,7 @@ bool ppAuthProtocolIsAuthenticatedSleepOpcode(uint8_t opcode);
+ bool ppAuthProtocolIsIndexed24Write(const uint8_t* data, uint16_t len);
+ bool ppAuthProtocolIsAuth25Write(const uint8_t* data, uint16_t len);
+ bool ppAuthProtocolIsFirstPairControlWrite(const uint8_t* data, uint16_t len);
++bool ppAuthProtocolIsFreshPair18Write(const uint8_t* data, uint16_t len);
+ 
+ bool ppAuthProtocolHandleFirstPairWrite(const FirstPairRuntimeRefs& refs,
+                                         const uint8_t* data,
+diff --git a/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_connection_coordinator.cpp b/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_connection_coordinator.cpp
+index dc46d42..075ce80 100644
+--- a/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_connection_coordinator.cpp
++++ b/code/nrf_emulator/pgpemu_nrf52_plusplus_exp/pp_connection_coordinator.cpp
+@@ -59,6 +59,13 @@ ConnectionCoordinatorAuthResult ppConnectionCoordinatorHandleAuthWrite(const Ble
+     return CONNECTION_COORDINATOR_AUTH_HANDLED_NO_STORE;
+   }
+ 
++  if ((*refs.pairingStage == PAIR_STAGE_AUTHENTICATED || *refs.persistentReconnectReady) &&
++      ppAuthProtocolIsFreshPair18Write(data, len)) {
++    Serial.println("Authenticated state received fresh-pair 0x18 -> resetting pairing for re-pair");
++    refs.resetPairingFromApp("authenticated fresh-pair 0x18");
++    return CONNECTION_COORDINATOR_AUTH_HANDLED_NO_STORE;
++  }
++
+   if (ppAuthProtocolIsFirstPairControlWrite(data, len)) {
+     refs.handleFirstPairAuthWrite(data, len);
+     return CONNECTION_COORDINATOR_AUTH_HANDLED_NO_STORE;
